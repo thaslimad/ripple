@@ -2,9 +2,10 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "types": [],
-    "outDir": "dist"
+    "outDir": "dist",
+    "rootDir":"src",
+    "declaration":true
   },
-  "files": [],
   "include": [
     "src/**/*"
   ],

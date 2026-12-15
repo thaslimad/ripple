@@ -13,14 +13,14 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspace @ripple/contracts",
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run build -w @ripple/contracts && npm run build -w @ripple/analyzer",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "node --experimental-strip-types --test packages/*/test/*.test.ts",
-    "test:watch": "npm test -- --watch",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build"
+    "test:watch": "node --experimental-strip-types --watch --test packages/*/test/*.test.ts",
+    "check": "npm run build && npm run typecheck && npm run lint && npm run format:check && npm test"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

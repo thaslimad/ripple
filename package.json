@@ -12,14 +12,15 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm run dev --workspace @ripple/contracts",
+    "dev": "npm run dev --workspace @ripple/web",
+    "verify:demo": "node --experimental-strip-types e2e/verify.mjs",
     "build": "npm run build -w @ripple/contracts && npm run build -w @ripple/analyzer && npm run build -w @ripple/api && npm run build -w @ripple/web",
-    "start":"node apps/api/start.mjs",
-    "test:http":"RIPPLE_HTTP_TEST=1 node --experimental-strip-types apps/api/test/api.test.ts",
-    "test:e2e":"playwright test e2e/demo.spec.mjs",
-    "test:mongo":"node apps/api/test/mongo.integration.mjs",
-    "test:archive":"node apps/api/test/archive.integration.mjs",
-    "demo":"node apps/api/start.mjs --offline",
+    "start": "node apps/api/start.mjs",
+    "test:http": "RIPPLE_HTTP_TEST=1 node --experimental-strip-types apps/api/test/api.test.ts",
+    "test:e2e": "playwright test e2e/demo.spec.mjs",
+    "test:mongo": "node apps/api/test/mongo.integration.mjs",
+    "test:archive": "node apps/api/test/archive.integration.mjs",
+    "demo": "node apps/api/start.mjs --offline",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
@@ -29,11 +30,11 @@
     "check": "npm run build && npm run typecheck && npm run lint && npm run format:check && npm test"
   },
   "devDependencies": {
-    "@playwright/test":"^1.56.1",
-    "@eslint/js": "^9.39.1",
-    "@types/node": "^22.15.0",
+    "@playwright/test": "^1.56.1",
+    "@eslint/js": "^9.9.1",
+    "@types/node": "^22.5.0",
     "@types/react": "^18.3.4",
-    "eslint": "^9.39.1",
+    "eslint": "^9.9.1",
     "prettier": "^3.6.2",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.48.0"

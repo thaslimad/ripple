@@ -1,4 +1,9 @@
 *{box-sizing:border-box}
+.flow{height:255px;background:#0c1521;border-radius:8px}
+.flow .react-flow__node.module{width:160px;color:var(--ink);background:#19283b;border:1px solid #435d78;border-radius:8px;text-align:left;padding:10px;overflow-wrap:anywhere}
+.flow .react-flow__node.Selected{background:#103b3c;border-color:var(--accent)}
+.flow .react-flow__node.Direct{border-color:#979df8}
+.flow .react-flow__node.broken{border-color:#ec947f}
 :root{color-scheme:dark;--bg:#0b111b;--panel:#111c2b;--ink:#ecf4ff;--line:#2a384b;--muted:#a6b8d0;--accent:#61e2d6;font:15px/1.5 system-ui,sans-serif;color:var(--ink);background:var(--bg)}
 body,h1,h2,h3,p,fieldset{margin:0}
 main{max-width:1240px;margin:auto;padding:0 32px}

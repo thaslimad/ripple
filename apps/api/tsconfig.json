@@ -5,8 +5,8 @@
       "node"
     ],
     "outDir": "dist",
-    "declaration":true,
-    "rootDir":"src"
+    "declaration": true,
+    "rootDir": "src"
   },
   "include": [
     "src/**/*"

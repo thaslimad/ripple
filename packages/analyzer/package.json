@@ -3,8 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "exports": {".":{"types":"./dist/index.d.ts","import":"./dist/index.js"}},
-  "scripts":{"build":"tsc -p tsconfig.json"},
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
   "dependencies": {
     "typescript": "~5.9.3",
     "@ripple/contracts": "0.1.0"

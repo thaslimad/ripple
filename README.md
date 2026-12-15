@@ -1,47 +1,79 @@
-# Ripple
+# Ripple — Software Change Intelligence Platform
 
-Software Change Intelligence Platform.
+**Understand the impact before you deploy.**
 
-Understand the impact before you deploy.
+A shared export can disappear without changing a single dependency edge. Ripple lets a developer compare two proposed edits against one immutable snapshot, follow consumer paths and inspect the exact import that loses a public name.
 
-## Foundation
+**Verification status** · The compiled analyzer, in-process Express demo and SVG web build passed locally. A complete dependency install, lockfile, live MongoDB, HTTP listener, React Flow rendering, archive ingestion and browser verification are outstanding. See [test evidence](docs/testing.md) before treating this as a release.
 
-RIPPLE will let developers compare proposed changes against an immutable source snapshot. The current milestone prepares workspaces and tooling. There is no running application in this phase.
+## Try the checkout example
 
-| Directory | Responsibility |
-| --- | --- |
-| apps/web | Future React, Vite and React Flow interface |
-| apps/api | Future Express API and MongoDB integration |
-| packages/contracts | Shared Zod schemas and inferred TypeScript types |
-| packages/analyzer | Future deterministic analysis of virtual source files |
-| samples/checkout | Authored source for demo acceptance checks, outside npm workspaces |
-| docs | [Approved design](docs/architecture.md) and [AI usage](docs/ai-usage.md) |
+One click on **Run checkout demo** reads four source files and saves two proposed edits. In the verified in-process run, both alternatives exposed two direct dependents and one indirect dependent. Renaming `calculateTotal` to `sumCart` broke the import in `cart.ts`. Adding `export { sumCart as calculateTotal }` preserved it. Removing the pricing file lost two module requests.
 
-## Local checks
+These values come from the [sample source](samples/checkout/src) and [verification script](e2e/verify.mjs). Only the proposed edits are presets. The analyzer calculates all findings. Zero new static issues cannot establish behavior or signature compatibility.
 
-Use Node.js 22.13 or later and npm 10 or later. No MongoDB server, GitHub credentials or environment file is required for the foundation.
+## Install and run
 
-Run these commands from the repository root to inspect the workspace.
+Use Node.js 22.13+ and npm 10+ at the repository root. The initial install needs registry access. While the lockfile is pending use `npm install`. After reviewing and committing the generated root package-lock.json use `npm ci` on a clean checkout.
 
 ```sh
-node --version
-npm --version
-npm pkg get name --workspaces
+npm install
+npm run build
+npm run verify:demo
+npm run demo
 ```
 
-Expect four packages under the @ripple scope. Once the lockfile is available, use `npm ci --ignore-scripts` on a clean checkout. Use `npm run check` for type checking, lint, formatting, tests and build. The full check requires the contracts and tests. A missing input or empty test suite must be reported as incomplete.
+The verification command exercises the actual Express routes and workers without opening a socket. For the web app open [localhost](http://127.0.0.1:3000). Demo mode requires no database or GitHub requests. History lasts until the process exits. Only run one listener per port.
 
-During development, `npm run dev` watches the contracts build. Use `npm run test:watch` to rerun tests on edits. Run `npm run format` to apply formatting. The approved architecture document is preserved verbatim.
+### Persistent mode
 
-## Demo acceptance criteria
+Start an existing local MongoDB instance, or use a local container if you have Docker access. Bind only to loopback.
 
-These are expected outcomes for future analyzer tests. They are not observed application results.
+```sh
+docker run -d --name ripple-mongo -p 127.0.0.1:27017:27017 -v ripple-data:/data/db mongo:8
+npm start
+```
 
-| Case | Expected evidence |
+To reuse an existing container run `docker start ripple-mongo`. Defaults are listed in [.env.example](.env.example). The server reads `PORT` and `MONGODB_URI` from the process. For a private local environment file use `node --env-file=.env apps/api/start.mjs`. Do not commit credentials. This mode uses the official MongoDB driver and enables public imports. Test a small public project such as `https://github.com/sindresorhus/is-number` if available, or a public repository you control. No token is needed. Availability and supported syntax vary.
+
+### Development and checks
+
+| Command | Purpose |
 | --- | --- |
-| Baseline | cart.ts and receipt.js depend directly on pricing.ts. app.tsx depends indirectly through both consumers and counts once. |
-| Rename calculateTotal to sumCart | One newly broken import in cart.ts. Its local alias does not change the requested public name. |
-| Rename and export sumCart as calculateTotal | Zero newly broken imports. The original public binding remains available. |
-| Delete pricing.ts | Two missing module requests, one in cart.ts and one in receipt.js. |
+| `npm run build` | Compile contracts, analyzer and API in dependency order, then bundle React with Vite |
+| `npm run dev` | Start Vite in a second terminal with a running API on port 3000 |
+| `npm test` | Run Node test files against compiled packages. Rebuild after changing production code. |
+| `npm run check` | Build, type check, lint, verify formatting and test |
+| `npm run test:http` | Exercise the API over a loopback socket |
+| `npm run test:mongo` | Test a unique local database across a reconnect |
+| `npm run test:archive` | Validate generated archives without GitHub |
+| `npm run test:e2e` | Run Playwright with the demo server running and Chromium installed |
 
-Check the source by following both imports from app.tsx. The cart requests calculateTotal under a local alias. The receipt requests calculateTax. Compare each edit to the unchanged baseline. A preserved export alone cannot prove equivalent runtime behavior.
+## How the pieces fit
+
+```text
+apps/web       React + Vite → Express JSON API in apps/api
+                                ├─ demo files or pinned GitHub archive
+                                ├─ bounded Node worker → packages/analyzer
+                                └─ MongoDB projects, snapshots, modules and scenarios
+packages/contracts     shared Zod schemas and TypeScript types
+samples/checkout       original demo input, read as text
+e2e                    comparison verifier and browser walkthrough
+```
+
+Explore the dependency map or keyboard-accessible file list, inspect source, then simulate deletion, public export removal or complete source replacement. Compare columns from the same snapshot. The UI keeps exposure, confirmed failures, existing issues and uncertain checks separate. React Flow is selected during a full build. The included SVG renderer supports selection and zoom on a minimal offline installation.
+
+## Scope and safety
+
+Single-user, local use only. Importing reads a bounded, pinned public archive into memory. Imported code is never evaluated, built or installed. Source and edits are stored in persistent mode, so use non-sensitive inputs. The interface does not provide data deletion yet. Keep your database private.
+
+Coverage is intentionally limited to a documented [ES module subset](docs/supported-syntax.md). Larger projects, aliases, type-level checks, re-export chains and CommonJS need further work. Next priorities are a verified clean install, live integration checks, data lifecycle controls and broader resolution coverage.
+
+## Evidence and review
+
+- [Demo and screenshot instructions](docs/demo.md) · [Tests and remaining gates](docs/testing.md)
+- [Architecture proposal](docs/architecture.md) · [Implemented API and departures](docs/api.md)
+- [CodeZero development log](docs/ai-usage.md) · [Interview guide](docs/interview-guide.md)
+- [Third-party notices](THIRD_PARTY_NOTICES.md)
+
+CodeZero assisted with architecture, implementation and test design. The runtime uses deterministic static rules and has no AI service dependency.

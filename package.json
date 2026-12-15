@@ -13,12 +13,16 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspace @ripple/contracts",
-    "build": "npm run build -w @ripple/contracts && npm run build -w @ripple/analyzer",
+    "build": "npm run build -w @ripple/contracts && npm run build -w @ripple/analyzer && npm run build -w @ripple/api",
+    "start":"node apps/api/start.mjs",
+    "test:http":"RIPPLE_HTTP_TEST=1 node --experimental-strip-types apps/api/test/api.test.ts",
+    "test:mongo":"node apps/api/test/mongo.integration.mjs",
+    "demo":"node apps/api/start.mjs --offline",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node --experimental-strip-types --test packages/*/test/*.test.ts",
+    "test": "node --experimental-strip-types --test packages/*/test/*.test.ts apps/api/test/*.test.ts",
     "test:watch": "node --experimental-strip-types --watch --test packages/*/test/*.test.ts",
     "check": "npm run build && npm run typecheck && npm run lint && npm run format:check && npm test"
   },

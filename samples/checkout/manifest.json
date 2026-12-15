@@ -1,0 +1,8 @@
+{
+  "files": [
+    "src/pricing.ts",
+    "src/cart.ts",
+    "src/receipt.js",
+    "src/app.tsx"
+  ]
+}

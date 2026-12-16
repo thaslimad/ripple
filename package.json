@@ -18,6 +18,7 @@
     "start": "node apps/api/start.mjs",
     "test:http": "RIPPLE_HTTP_TEST=1 node --experimental-strip-types apps/api/test/api.test.ts",
     "test:e2e": "playwright test e2e/demo.spec.mjs",
+    "screenshots": "npm run test:e2e && node e2e/capture.mjs",
     "test:mongo": "node --experimental-strip-types apps/api/test/mongo.integration.mjs",
     "test:archive": "node apps/api/test/archive.integration.mjs",
     "test:github": "node apps/api/test/github.live.mjs",

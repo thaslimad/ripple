@@ -1,5 +1,7 @@
 # Interview guide
 
+Use this as a short rehearsal after reading the [technical walkthrough](technical-walkthrough.md).
+
 ## Trace one change by hand
 
 Read samples/checkout/src/cart.ts. The provider must publish calculateTotal. The consumer calls it total. The AST records both names and a 1-based position. Removing the provider name makes the public request fail even though the local variable and module path are unchanged.

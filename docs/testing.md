@@ -1,52 +1,51 @@
-# Verification record · 16 December 2026
+# Release verification
 
-## Local automated checks
+## Two sets of evidence
 
-Run at the repository root with Node 22.23.4 and npm 10.9.9.
+The developer ran `npm ci`, production build, type checking, ESLint, Prettier and all **21** then-current tests on Ubuntu before the release changes. They reported passing archive, HTTP, Playwright, two-process MongoDB and live GitHub checks. In Firefox they inspected checkout, the graph, editor and comparison. They imported `sindresorhus/array-move`, removed `arrayMoveImmutable`, observed two newly broken imports and two unknown checks, then restarted the app and recovered the import and saved history.
 
-| Check                    | Evidence                                                                                                                                                                                                                                    |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dependency tree          | npm ls --depth=0 resolved four linked workspaces. The lockfile contains registry URLs and integrity for all 296 external records.                                                                                                           |
-| Clean dependency install | An isolated npm ci --offline --ignore-scripts installed 274 packages. The installed esbuild binary reported 0.25.12. A regular npm ci reached esbuild but its nested process hit EPERM. Repeat with lifecycle scripts on the host.          |
-| npm run check            | Passed build, root TypeScript check, ESLint with zero warnings allowed, Prettier check and all eight test files. JavaScript adapters outside src also have separate integration checks.                                                     |
-| Web build                | Vite 6.4.6 bundled React Flow. 56 modules, 353.40 kB JS and 22.86 kB CSS. Vite reported the dependency's client directive was ignored in the client-only bundle.                                                                            |
-| npm test                 | Contracts, parser/resolver, graph, simulation, preservation evidence, Express, GitHub guard and controlled archive integration test files passed.                                                                                           |
-| npm run verify:demo      | Express plus real analysis workers verified direct/indirect counts 2/1, newly broken counts 1/0/2/1 for rename, alias, deletion and tax removal, and the preserved calculateTotal name. Unchanged baseline and shared-store history passed. |
-| npm run test:archive     | Archive extraction, exclusion and invalid entry checks passed. The controlled import also verifies the pinned revision through analysis and saving a simulation.                                                                            |
-| npm run test:http        | Loopback listen returned EPERM. In-process HTTP message tests passed separately.                                                                                                                                                            |
-| npm run test:mongo       | The installed driver received EPERM connecting to 127.0.0.1:27017. The test could not proceed to database assertions.                                                                                                                       |
-| npm run test:e2e         | Local test server could not start. Separate installed Chrome launch hit a socket permission error. No final visual or screenshot verification.                                                                                              |
-| npm run test:github      | The public array-move request returned the adapter's 502. Live access, remote content and current GitHub response remain unverified.                                                                                                        |
+The following are CodeZero reruns after the resolver and UI changes on Node 22.23.4. Host results above apply to the earlier build.
 
-## Independent observations
+| Command                   | Result                                                                                                                                                                 |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run check`           | Passed all four workspace builds, type check, lint, formatting and eight test files. Vite ignored a React Flow module-level `use client` directive.                    |
+| Individual case run below | 22 passed, zero failed, zero skipped. Includes the new directory regression.                                                                                           |
+| `npm run verify:demo`     | Passed. Two direct, one indirect. Rename 1, alias 0, deletion 2, remove tax 1. Checked comparison, unchanged baseline, session history and server-rendered React text. |
+| `npm run test:archive`    | Passed archive filtering and rejection checks. Controlled imports exercise the same production analyzer.                                                               |
+| `npm run test:http`       | Loopback listen denied with EPERM. The in-process Express test passed separately.                                                                                      |
+| `npm run test:mongo`      | EPERM connecting to 127.0.0.1:27017 before database verification.                                                                                                      |
+| `npm run test:github`     | Import returned 502. The restricted session could not read the live archive.                                                                                           |
+| `npm run test:e2e`        | Test server could not start. A separate Chrome attempt failed at socket setup. The latest layout, resize assertions and one-column reload assertion need a host run.   |
 
-The automated demo also loads the real preset functions and checks the editor, scenario cards and preservation summary with React server rendering. Markup assertions do not test the browser layout, interaction or accessibility.
+To see individual test names after a build on Node 22, run
 
-The developer reported a successful npm install, startup via npm run demo, a rendered frontend, four analyzed modules and four edges. These observations preceded the final interface changes. Human verification of the simulations, new layout, GitHub import, persistence and restart remains pending.
+```sh
+node --experimental-strip-types --experimental-test-isolation=none --test packages/*/test/*.test.ts apps/api/test/*.test.ts
+```
 
 ## Reproduce on Ubuntu
 
-Use a clean checkout if preserving an existing node_modules directory matters. Ensure local MongoDB is accepting connections on port 27017. The browser suite starts its own server on port 3199. It uses installed Chrome on Linux when Playwright's Chromium is unavailable. Otherwise install Chromium using `npx playwright install chromium`.
+Use a clean checkout for the install. Start MongoDB on 127.0.0.1:27017, allow anonymous public GitHub access and keep 3199 free. Playwright uses installed Linux Chrome when bundled Chromium is absent. If needed, install the browser after `npm ci` with `npx playwright install chromium`.
 
 ```sh
-npm ci --no-audit --no-fund
+npm ci
 npm run verify:host
 ```
 
-The command stops on first failure. Rerun individual scripts from package.json to isolate other checks. The MongoDB test creates only a unique local test database, checks project deduplication and indexes, creates a scenario, starts a fresh API process, verifies its history, compares the original snapshot, tests cross-snapshot rejection and drops that test database. The live import is anonymous. Inspect real captures under test-results and follow the [demo checklist](demo.md).
+The aggregate command stops on the first failure. To isolate a failure, run the scripts in the table individually after building. The browser test starts a temporary server. The MongoDB test uses a unique local database, checks indexes, saved data, cross-snapshot rejection and a second server process, then drops only its generated database. The live test is sensitive to rate limits and upstream changes.
 
-## Release review
+To refresh publication screenshots follow [the capture steps](demo.md). The original four published examples came from the developer's browser run before the responsive adjustments. Treat browser checks and latest captures as outstanding until verified on the host.
 
-- npm identified ESLint 9.39.5 as unsupported. The installed TypeScript ESLint plugin accepts 10. An isolated trial failed fetching a dependency, so the reproducible release retains the passing version. Review the [ESLint support table](https://eslint.org/version-support/) before upgrading in a connected checkout.
-- The review covered normal input validation, archive handling, resource bounds, server cleanup and error behavior. The lockfile is versioned. Dependencies, build output, environment overrides, browser profiles and screenshots stay out of Git. No independent security certification or complete dependency advisory audit is claimed.
-- Review the final diff and screenshot contents, run the host gates, and ensure no credential-bearing files or unrelated generated files are staged. Keep publication pending explicit approval.
+## Assessment evidence
 
-| Assessment criterion               | Concrete evidence                                                                | Remaining review                                         |
-| ---------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| Technical implementation · 25%     | TypeScript virtual host, worker, Express, React Flow and official MongoDB driver | Live restart and GitHub evidence                         |
-| Maintainability · 20%              | Four workspace boundaries, schema contracts, lint, type check and formatting     | Upgrade lint tooling and expand JS adapter type coverage |
-| Problem solving · 15%              | Stable binding matching, reverse traversal and evidence of preserved names       | Unsupported syntax remains explicitly scoped             |
-| AI usage · 15%                     | Five activities and observed outcomes in ai-usage.md                             | Human validation of the final changes                    |
-| Functionality and testing · 10%    | Eight files and the end-to-end in-process scenario verifier                      | Real browser, loopback and database checks               |
-| Repository and documentation · 10% | Lockfile, focused local commits, setup and walkthrough                           | Review captures and authorize publication                |
-| Independent understanding · 5%     | Interview exercises and an inspectable checkout fixture                          | Explain the results from source personally               |
+| Criterion                      | Evidence                                                               | Remaining consideration                                                              |
+| ------------------------------ | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Implementation · 25%           | Virtual compiler host, worker, Express, React Flow and MongoDB indexes | Rerun network-backed integrations on the final build                                 |
+| Maintainability · 20%          | Four workspaces, schemas, regression cases and lockfile                | ESLint 9.39.5 produced a deprecation warning. Retest a supported upgrade separately. |
+| Problem solving · 15%          | Reverse traversal and positive binding evidence                        | Static names cannot establish runtime behavior                                       |
+| AI usage · 15%                 | [Five activities](ai-usage.md) with corrections and outcomes           | Keep personal claims limited to work performed                                       |
+| Functionality · 10%            | 22 cases, archive and checkout verifiers, host workflow                | Verify recent browser changes                                                        |
+| Documentation · 10%            | Setup, scenarios, API, images and walkthrough                          | Capture and review the public example                                                |
+| Independent understanding · 5% | [Technical exercises](interview-guide.md) and source fixture           | Explain one shortest path and one unknown check personally                           |
+
+Review `git status --short` and `git diff --check`. Keep environment overrides, profiles, dependencies, test artifacts and build output out of Git. Inspect every selected image and any labels before sharing. No independent security certification or full dependency advisory audit is claimed. Publication requires explicit approval.

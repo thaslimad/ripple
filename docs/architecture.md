@@ -2,6 +2,8 @@
 
 ## Implementation note · December 2026
 
+For the current data flow, responsive graph layout and versioned resolver, start with the [technical walkthrough](technical-walkthrough.md).
+
 This document preserves the original proposal. The implemented local version uses the Node test runner, a direct React Flow renderer with a deterministic column layout, synchronous snapshot publication and explicit temporary or MongoDB storage modes. The [implemented API](api.md) describes actual routes and limits. The [verification record](testing.md) supersedes prospective test and status statements below.
 
 ## Context and product requirements

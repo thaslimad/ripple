@@ -1,98 +1,131 @@
-# Ripple
+# Ripple · Software Change Intelligence Platform
 
 **Understand the impact before you deploy.**
 
-A rename can break a consumer even when every dependency edge stays in place. Ripple analyzes JavaScript and TypeScript and lets you compare proposed changes against one immutable snapshot. You can inspect the affected import before editing the original repository.
+You rename a shared pricing function. Three files depend on its module. Which import actually breaks? Would keeping the old public name protect the caller?
 
-## See the difference in a minute
+Ripple lets you try both edits against one immutable source snapshot. It traces dependency paths, checks public names and shows the importing line behind each finding. You can compare alternatives before touching your working tree. No AI service or repository execution is involved.
 
-Click **Run checkout demo**. Both proposals rename `calculateTotal` to `sumCart`. Only the second keeps the public name with `export { sumCart as calculateTotal }`.
+[Quick start](#quick-start) · [Demo script · 2 min 35 s](docs/demo-script.md) · [Technical walkthrough](docs/technical-walkthrough.md) · [Verification](docs/testing.md)
 
-| Verified checkout scenario | Direct consumers | Indirect consumers | Newly broken requests or bindings |
-| -------------------------- | ---------------: | -----------------: | --------------------------------: |
-| Rename only                |                2 |                  1 |                                 1 |
-| Preserve alias             |                2 |                  1 |                                 0 |
-| Delete pricing.ts          |                2 |                  1 |                                 2 |
-| Remove calculateTax        |                2 |                  1 |                                 1 |
-
-Ripple reads the [four sample modules](samples/checkout/src) each time. The same analyzer checks public imports. **A preserved binding says the name still resolves.** Run your own tests to check behavior and signatures.
-
-- Search modules by file or export, inspect source and follow a shortest dependency path.
-- Pan, zoom or fit the React Flow graph, or use the keyboard-accessible edge list.
-- Simulate file deletion, export removal or replacement text. Inspect original and proposed source together.
-- Compare failures, confirmed preservation, pre-existing issues, repairs and uncertainty. Reopen saved changes under their original snapshot.
+![Checkout comparison with identical exposure and different import results](docs/screenshots/comparison.png)
 
 ## Quick start
 
-Use Node 22.13+ and npm 10+. Run from the repository root. Installation needs registry access or a populated cache.
+Use Node.js 22.13+ and npm 10+ from the repository root. The commands below use an Ubuntu shell. A first install needs access to npm or a populated cache.
 
 ```sh
+git clone https://github.com/thaslimad/ripple.git
+cd ripple
 npm ci
 npm run build
-npm run verify:demo
 npm run demo
 ```
 
-Open [Ripple on loopback](http://127.0.0.1:3000). The last command starts a **temporary session**. It needs no MongoDB, GitHub connection or AI service after installation. History resets on server restart. The verification command exercises Express and the production worker without a listening socket.
+Open [127.0.0.1:3000](http://127.0.0.1:3000) and click **Run checkout demo**. If you already have the checkout, start at `npm ci`. The production build creates the API and web files used by both launch commands.
 
-## Persistent MERN mode
+| Mode       | Start          | Storage                           | Repository access                     |
+| ---------- | -------------- | --------------------------------- | ------------------------------------- |
+| Temporary  | `npm run demo` | In memory until the process exits | Bundled checkout, offline after setup |
+| Persistent | `npm start`    | Local MongoDB                     | Checkout and public GitHub imports    |
 
-Stop the demo before using the same port. Start a local MongoDB instance. If you do not have one and Docker is available, create a loopback-only instance once.
+![Landing screen with the checkout example and both proposed edits](docs/screenshots/landing.png)
+
+### Persistent mode with MongoDB
+
+Stop the temporary server with Ctrl+C. If MongoDB already listens on port 27017, run `npm start`. For a new local instance with Docker, run the following once and wait for MongoDB to accept connections.
 
 ```sh
 docker run -d --name ripple-mongo -p 127.0.0.1:27017:27017 -v ripple-data:/data/db mongo:8
+npm start
 ```
 
-For an existing stopped container use `docker start ripple-mongo`. Once MongoDB is accepting connections, run `npm start`. This mode saves projects, module facts, revisions and scenario results in MongoDB and enables GitHub imports. A failed database connection stops startup.
+For a stopped container use `docker start ripple-mongo`. The server reads `PORT` and `MONGODB_URI` from the process environment. [The example file](.env.example) lists defaults and is not loaded automatically. To override them for one launch, run `PORT=3001 MONGODB_URI=mongodb://127.0.0.1:27017/ripple npm start`. A failed database connection stops persistent startup.
 
-Defaults in [.env.example](.env.example) are port 3000 and `mongodb://127.0.0.1:27017/ripple`. To override them via a local untracked file use `node --env-file=.env apps/api/start.mjs`. Never commit private values.
+## Try a change in checkout
 
-### Public GitHub walkthrough
+1. **Follow a dependency.** Select `src/pricing.ts` and open **Dependency paths**. Cart and receipt import pricing directly. The app imports both and appears once at distance two. **List edges** provides a text alternative to pan and zoom.
+2. **Inspect the evidence.** Open [cart.ts](samples/checkout/src/cart.ts). It requests `calculateTotal` under the local name `total`. The receipt requests `calculateTax`. A rename can break one request while the other remains valid.
+3. **Compare A and B.** The demo has already run both proposals. Open **Simulate · pricing.ts** and choose **Breaking rename** or **Keep alias** to inspect and rerun them. Choose a result column and use its history menu to reopen earlier proposals.
+4. **Try deletion.** Select **Delete file**, run the simulation and inspect the two missing module requests. Reopen the original source. Every proposal starts from the same baseline.
 
-Enter [sindresorhus/array-move](https://github.com/sindresorhus/array-move) as `https://github.com/sindresorhus/array-move`. Inspect the resolved revision and exclusions. Select `index.js`, choose **Simulate**, and remove a listed export. Check the reported consumer or coverage gap against that exact revision. Public repositories can change. The repository is a suggested live example, and the bundled checkout is the reproducible demonstration.
+| Edit to [pricing.ts](samples/checkout/src/pricing.ts) | Direct | Indirect | Newly broken | Evidence                             |
+| ----------------------------------------------------- | -----: | -------: | -----------: | ------------------------------------ |
+| Rename `calculateTotal` to `sumCart`                  |      2 |        1 |            1 | Cart still requests `calculateTotal` |
+| Also export `{ sumCart as calculateTotal }`           |      2 |        1 |            0 | The requested name still resolves    |
+| Remove `calculateTax`                                 |      2 |        1 |            1 | Receipt loses the tax binding        |
+| Delete the file                                       |      2 |        1 |            2 | Both direct module requests fail     |
 
-## Architecture
+These results come from `npm run verify:demo`. Exposure measures reachability. A confirmed failure requires evidence from the static checks. A preserved name says nothing about the new function's return value.
+
+<details>
+<summary>Inspect the dependency path and simulation editor</summary>
+
+![Dependency map with the shortest path through cart](docs/screenshots/dependencies.png)
+
+![Original pricing source and proposed compatibility alias](docs/screenshots/editor.png)
+
+</details>
+
+## Try a real repository
+
+In persistent mode paste `https://github.com/sindresorhus/array-move` into **Public repository URL** and choose **Import GitHub repo**. Note the revision, select `index.js` and choose **Simulate · index.js → Remove export → arrayMoveImmutable**. Run the simulation, inspect **Newly broken** and **Unverified**, then restart the server and reopen the snapshot.
+
+The developer observed **two newly broken imports and two unknown checks** and recovered the saved scenario after restarting. This observation applies to the revision tested. New imports pin the current default branch commit, so future results can differ. The live smoke test uses the first supported export in `index.js`.
+
+<!-- github-screenshot -->
+
+## How Ripple works
 
 ```mermaid
-flowchart LR
-  UI[React + Vite + React Flow] --> API[Node + Express]
-  API --> Sources[Checkout or pinned GitHub archive]
-  Sources --> Worker[Resource-limited worker]
-  Worker --> Engine[TypeScript AST and compatibility checks]
-  Engine --> API
-  API --> Storage[(MongoDB or temporary demo store)]
+flowchart TD
+  UI["React + React Flow"] <-->|"JSON /api/v1"| API["Express on Node.js"]
+  Demo["Bundled source"] --> API
+  GH["Public GitHub commit"] --> Archive["Bounded archive reader"]
+  Archive --> API
+  API <-->|"Virtual files and edits"| Worker["Analysis worker"]
+  Worker --> AST["TypeScript syntax trees"]
+  AST --> Graph["Module facts, edges and binding checks"]
+  Graph --> Simulation["Baseline and proposed results"]
+  Simulation --> Worker
+  API <-->|"Snapshots and scenarios"| DB[("MongoDB or temporary store")]
 ```
 
-| Path               | Purpose                                                                     |
-| ------------------ | --------------------------------------------------------------------------- |
-| apps/web           | Explorer, editor, history and comparison UI                                 |
-| apps/api           | HTTP validation, worker lifecycle, import and storage                       |
-| packages/analyzer  | Pure TypeScript extraction, resolution, reverse BFS and scenario comparison |
-| packages/contracts | Shared Zod schemas and inferred types                                       |
-| samples/checkout   | Authored source, always read as text                                        |
-| e2e                | Express verification and Playwright workflow                                |
+- **Extract.** The TypeScript Compiler API parses JS, JSX, TS and TSX text. Each supported import retains the requested name, local alias and source position.
+- **Resolve.** The analyzer matches relative paths against the virtual files and records importer → provider edges. Ambiguous or unsupported requests remain unverified.
+- **Trace.** Reverse breadth-first search follows incoming edges. Sorted neighbors make one shortest path reproducible even when two routes exist.
+- **Simulate.** Replace source, hide a public export or remove a module in memory. Recheck the candidate and match it against the original. Compare new failures, pre-existing issues, repairs, coverage and positively verified bindings. Follow recommendations back to the affected line.
 
-## Development and verification
+| Workspace                                | Responsibility                                                          |
+| ---------------------------------------- | ----------------------------------------------------------------------- |
+| [apps/web](apps/web)                     | React 18, Vite, React Flow, source inspection and comparison            |
+| [apps/api](apps/api)                     | Express, worker lifecycle, GitHub streaming and official MongoDB driver |
+| [packages/analyzer](packages/analyzer)   | Deterministic TypeScript analysis, graph traversal and simulation       |
+| [packages/contracts](packages/contracts) | Shared Zod schemas and inferred types                                   |
+| [samples/checkout](samples/checkout)     | Four authored source files read by the production engine                |
 
-For UI development use `npm run dev` alongside the built API on port 3000. Rebuild after backend or package changes. Production assets are generated by `npm run build` and served by Express.
+The [REST API](docs/api.md) uses `/api/v1`. Create a snapshot with `POST /projects`, read it with `GET /snapshots/:sid` and request `/impact?path=...`. Under that snapshot, `POST /scenarios` saves an edit, `GET /scenarios` lists history, and `GET /compare?left=...&right=...` compares saved results. Both IDs must belong to that snapshot.
 
-| Command                | Checks                                                                        |
-| ---------------------- | ----------------------------------------------------------------------------- |
-| `npm run check`        | Production build, TypeScript, ESLint, Prettier and Node tests                 |
-| `npm run verify:demo`  | Four proposals, graph paths, evidence, session history and unchanged baseline |
-| `npm run test:archive` | Local archive filtering and rejection                                         |
-| `npm run test:http`    | Live loopback API                                                             |
-| `npm run test:e2e`     | Starts an isolated demo on 3199 and captures five screenshots                 |
-| `npm run test:mongo`   | Local disposable database and two API processes                               |
-| `npm run test:github`  | Anonymous network smoke test                                                  |
-| `npm run verify:host`  | All of the above in sequence. Requires MongoDB, a browser and network access. |
+## Verify the release
 
-**Recorded status** — The React Flow production build, strict type check, lint, formatting, eight test files, controlled import and signature comparison passed. A user independently observed the earlier temporary server and four modules with four edges. Final browser behavior, live MongoDB and GitHub, and a clean install with lifecycle scripts remain open. See [test details and assessment evidence](docs/testing.md).
+```sh
+npm run check
+npm run verify:demo
+npm run test:archive
+```
 
-## Scope, safety and future work
+The release rerun passed the production build, type check, ESLint, Prettier, **22 tests across eight files**, checkout verification and archive checks. The developer previously passed a clean install, 21 tests, HTTP, Playwright, MongoDB restart and live GitHub checks on Ubuntu and inspected the app in Firefox. The screenshots above come from that earlier browser run. The release adds a directory resolution regression and browser assertions. See [test evidence and remaining checks](docs/testing.md) for the exact boundary.
 
-Single user on loopback. Imported code is read as data. Ripple never installs repository dependencies, evaluates code or runs imported build scripts. Public downloads are pinned, host restricted and capped while streaming. Persistent mode retains source and proposals, so use non-sensitive inputs. The app does not provide account isolation or automatic deletion.
+For a full host run, start local MongoDB, allow public GitHub access and leave port 3199 free. Install Chromium with `npx playwright install chromium` if neither the Playwright browser nor system Chrome is available. Run `npm run verify:host`. See the [capture instructions](docs/demo.md) to refresh the real Playwright images.
 
-The [syntax guide](docs/supported-syntax.md) describes ambiguity, CommonJS, barrels, types, path mappings and budgets. Multi-file edits, retention controls and broader resolver coverage are future work.
+## Scope and trust
 
-CodeZero assisted with design, implementation and verification. Analysis uses deterministic rules without runtime AI. Review the [AI record](docs/ai-usage.md), [90-second presentation](docs/demo.md), [interview guide](docs/interview-guide.md), [architecture](docs/architecture.md), [API](docs/api.md) and [dependency notices](THIRD_PARTY_NOTICES.md).
+Ripple is a loopback-only, single-user tool. Imported repositories are untrusted data. The importer validates GitHub destinations and revision, counts compressed and expanded bytes, filters paths and decodes source in memory. It never installs a repository's dependencies, runs its scripts or evaluates imports. Worker deadlines and input bounds limit analysis. Keep sensitive code out of scenarios because the database stores source and proposals.
+
+Static checks cover a [documented subset](docs/supported-syntax.md). Dynamic loading, package resolution, type-level compatibility and re-export chains have limited coverage. Zero new issues cannot guarantee runtime correctness. Very large repositories are outside the import budget. History lists are capped and there is no automatic retention job.
+
+Useful next steps include broader re-export resolution with provenance, paginated history and clearer navigation for dense graphs. The [architecture proposal](docs/architecture.md) records original decisions. The [technical walkthrough](docs/technical-walkthrough.md) explains the shipped behavior and trade-offs.
+
+## Development evidence
+
+CodeZero assisted with the architecture, installation recovery, analyzer tests, integrations and UI refinement. [Five development activities](docs/ai-usage.md) separate assistant results from independent human verification. Dependency versions and licenses are in [third-party notices](THIRD_PARTY_NOTICES.md).

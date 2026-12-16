@@ -24,7 +24,11 @@ Run `npm run test:e2e` after building. It uses a private test port and writes PN
 4. **04-editor** — original source next to the proposed alias.
 5. **05-mobile** — narrow workspace, legible controls and no page overflow.
 
-Review each real image before selecting any for publication. No generated substitute is included.
+### Refresh the README images
+
+Build first and run `npm start` with MongoDB on the default settings. With the app listening on port 3000, run `npm run screenshots` in another terminal. This reruns the checkout browser test on 3199, then imports a fresh public `sindresorhus/array-move` snapshot on 3000 and saves one removal scenario. It requires live GitHub access. It checks the commit format, selected node and visible finding for `arrayMoveImmutable` before copying five full-page captures to `docs/screenshots` and inserting the GitHub image into the README.
+
+Review the landing page, dependency paths, editor, comparison and real import at 100% zoom. Check the pinned revision and finding against the page. The narrow-screen check remains in test-results for review. Keep personal project names and private proposals out of images. Run `npm run format:check` and inspect `git status --short` before committing the selected files.
 
 ## Independent verification
 

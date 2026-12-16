@@ -5,7 +5,7 @@
 - UTF-8 .js, .jsx, .ts and .tsx source files in an in-memory, case-sensitive tree.
 - Static relative ES imports, public named bindings, local aliases, default bindings and presence checks for namespace and side-effect imports.
 - Explicit exported functions, classes, simple variable names, defaults and local export lists with known value declarations.
-- Exact paths or a unique extensionless sibling or index candidate. Only internal resolved value requests enter the traversal graph.
+- Exact paths or a unique extensionless sibling or index candidate. Explicit directory requests such as `./lib/`, `.` and `..` only consider index files. Only resolved non-type requests enter the traversal graph.
 - One proposed file edit per scenario. Export removal models a public contract change. Replacement parses complete source. Deletion removes a module from the candidate set.
 
 ## Uncertainty and limits

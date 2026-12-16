@@ -1,16 +1,23 @@
-# Dependency inventory
+# Third-party dependency inventory
 
-This is a preliminary direct dependency inventory. The local cache supplied the following package metadata for the offline build. The complete resolved production inventory and bundled notices require a successful clean install. Preserve upstream license files and applicable copyright notices before distributing bundles.
+Direct versions below come from the root npm lockfile. Preserve applicable upstream license files, copyright and attribution notices when redistributing builds. npm installs the corresponding packages and their notices in node_modules.
 
-| Dependency | Version inspected | License in local manifest | Purpose |
-| --- | --- | --- | --- |
-| TypeScript | 5.9.3 | Apache-2.0 | Parser, compiler |
-| React and React DOM | 18.3.1 | MIT | Interface |
-| Express | 4.19.2 | MIT | Local API |
-| Zod | 4.6.7 | MIT | Runtime validation |
-| Vite | 5.4.21 | MIT | Web build |
-| @types/node, @types/react, @types/react-dom, @types/express | 22.5.0, 18.3.4, 18.3.7, 4.17.21 | MIT | Development declarations |
+| Packages                                                    | Version                         | License    | Purpose                   |
+| ----------------------------------------------------------- | ------------------------------- | ---------- | ------------------------- |
+| react, react-dom                                            | 18.3.1                          | MIT        | UI                        |
+| @xyflow/react                                               | 12.12.1                         | MIT        | React Flow graph          |
+| vite                                                        | 6.4.6                           | MIT        | Web bundling              |
+| express                                                     | 4.22.3                          | MIT        | API                       |
+| mongodb                                                     | 6.22.0                          | Apache-2.0 | MongoDB driver            |
+| tar-stream                                                  | 3.3.0                           | MIT        | Archive reader            |
+| zod                                                         | 4.6.7                           | MIT        | Schema validation         |
+| typescript                                                  | 5.9.3                           | Apache-2.0 | Compiler and syntax trees |
+| eslint, @eslint/js                                          | 9.39.5                          | MIT        | Linting                   |
+| typescript-eslint                                           | 8.76.0                          | MIT        | TypeScript linting        |
+| prettier                                                    | 3.10.3                          | MIT        | Formatting                |
+| @playwright/test                                            | 1.66.0                          | Apache-2.0 | Browser verification      |
+| @types/node, @types/react, @types/react-dom, @types/express | 22.5.0, 18.3.4, 18.3.7, 4.17.21 | MIT        | Type declarations         |
 
-The package manifests request newer Express and Vite ranges for fresh installs. Additional declared packages include @xyflow/react, mongodb, tar-stream, @playwright/test, eslint, @eslint/js, typescript-eslint and prettier. Verify their actual versions, license files and transitive notices from the generated lockfile before release. React Flow, tar-stream, ESLint, typescript-eslint and Prettier are expected under MIT. The MongoDB Node driver and Playwright are expected under Apache-2.0.
+The lockfile contains 296 external package records including optional platform packages. Their manifest identifiers are MIT (234), Apache-2.0 (31), ISC (17), BSD-2-Clause (7), BSD-3-Clause (4), BlueOak-1.0.0 (2) and Python-2.0 (1). This inventory describes package metadata. Individual licenses and any additional notices still apply.
 
-MongoDB Community Server is a separate service with [SSPL licensing](https://www.mongodb.com/legal/licensing/server-side-public-license/faq). It is not bundled in this repository. The checkout demo was authored for Ripple. Public repository imports do not grant redistribution rights.
+MongoDB Community Server is an external service under [SSPL terms](https://www.mongodb.com/legal/licensing/server-side-public-license/faq). It is not bundled here. The checkout source was written for Ripple. Public GitHub repositories retain their own licensing terms.

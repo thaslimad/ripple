@@ -1,36 +1,52 @@
-# Verification and release checklist
+# Verification record · 16 December 2026
 
-## Recorded automated checks
+## Local automated checks
 
-Run from the repository root. This record describes the local restricted session on Node 22.23.4 and npm 10.9.9. No independent human acceptance is claimed.
+Run at the repository root with Node 22.23.4 and npm 10.9.9.
 
-| Command | Observed result |
-| --- | --- |
-| npm run build | Passed for contracts, analyzer, API and Vite with the SVG renderer. Cached Vite 5.4.21 and Express 4.19.2 differ from the requested fresh-install versions. |
-| npm run typecheck | Passed the configured TypeScript scope. MongoDB and archive adapters are JavaScript and require separate integration checks. |
-| npm test | Six test files passed. Schema, parse, graph, simulation, in-process Express and GitHub guard tests. |
-| npm run verify:demo | Passed. Reachability distances 1, 1, 2. New failures for rename, alias, deletion and tax removal were 1, 0, 2 and 1. Comparison, shared-store history and unchanged snapshot passed. |
-| npm run check | Build and type checking passed, then lint stopped because ESLint was unavailable. |
-| npm run format:check | Prettier unavailable. A TypeScript printer pass was used for readability. |
-| npm run test:http and npm run demo | EPERM on loopback. No live listener verified. |
-| npm run test:mongo | Driver unavailable. No database persistence claim. |
-| npm run test:archive | tar-stream unavailable. Controlled guard tests passed separately. A live public import attempt returned 502. |
-| npm run test:e2e | Playwright unavailable. Headless Chrome also failed during startup with a socket permission error. No rendered inspection or screenshot. |
-| npm install --package-lock-only | DNS EAI_AGAIN on the registry. No reproducible lockfile yet. |
+| Check                    | Evidence                                                                                                                                                                                                                                    |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dependency tree          | npm ls --depth=0 resolved four linked workspaces. The lockfile contains registry URLs and integrity for all 296 external records.                                                                                                           |
+| Clean dependency install | An isolated npm ci --offline --ignore-scripts installed 274 packages. The installed esbuild binary reported 0.25.12. A regular npm ci reached esbuild but its nested process hit EPERM. Repeat with lifecycle scripts on the host.          |
+| npm run check            | Passed build, root TypeScript check, ESLint with zero warnings allowed, Prettier check and all eight test files. JavaScript adapters outside src also have separate integration checks.                                                     |
+| Web build                | Vite 6.4.6 bundled React Flow. 56 modules, 353.40 kB JS and 22.86 kB CSS. Vite reported the dependency's client directive was ignored in the client-only bundle.                                                                            |
+| npm test                 | Contracts, parser/resolver, graph, simulation, preservation evidence, Express, GitHub guard and controlled archive integration test files passed.                                                                                           |
+| npm run verify:demo      | Express plus real analysis workers verified direct/indirect counts 2/1, newly broken counts 1/0/2/1 for rename, alias, deletion and tax removal, and the preserved calculateTotal name. Unchanged baseline and shared-store history passed. |
+| npm run test:archive     | Archive extraction, exclusion and invalid entry checks passed. The controlled import also verifies the pinned revision through analysis and saving a simulation.                                                                            |
+| npm run test:http        | Loopback listen returned EPERM. In-process HTTP message tests passed separately.                                                                                                                                                            |
+| npm run test:mongo       | The installed driver received EPERM connecting to 127.0.0.1:27017. The test could not proceed to database assertions.                                                                                                                       |
+| npm run test:e2e         | Local test server could not start. Separate installed Chrome launch hit a socket permission error. No final visual or screenshot verification.                                                                                              |
+| npm run test:github      | The public array-move request returned the adapter's 502. Live access, remote content and current GitHub response remain unverified.                                                                                                        |
 
-The offline cache supplied development packages only. Do not ship node_modules or substitute an incomplete lockfile.
+## Independent observations
 
-## Gates before release
+The automated demo also loads the real preset functions and checks the editor, scenario cards and preservation summary with React server rendering. Markup assertions do not test the browser layout, interaction or accessibility.
 
-1. Restore registry connectivity. Run `npm install` at the root. Inspect the generated lockfile, run `npm ls --depth=0` and confirm the declared versions. Reproduce using `npm ci` in a clean checkout after the lockfile is committed. Confirm React Flow is present.
-2. Run `npm run format`, review the diff, then `npm run check`, `npm run verify:demo`, `npm run test:http` and `npm run test:archive`. Resolve and record any failures.
-3. With a disposable local MongoDB on port 27017 run `npm run test:mongo`. The test creates a uniquely named database and drops that generated test database after its reconnect assertions. Restart the persistent API separately to verify the real browser history.
-4. Start `npm run demo` on port 3000. In another terminal run `npx playwright install chromium` and `npm run test:e2e`. Inspect the console and failed requests. Check wide and narrow views, keyboard access and contrast. The demo test uses the default port.
-5. Stop the demo, run `npm start`, and import a small public repository. Compare the SHA, exclusions and import coordinates to the actual source. Verify errors for invalid URLs and unsupported syntax.
-6. Review the license inventory and inspect staged files for generated content or private values. Check `git status -sb` and `git diff --check`. Review screenshots before publishing. Do not push until explicitly authorized.
+The developer reported a successful npm install, startup via npm run demo, a rendered frontend, four analyzed modules and four edges. These observations preceded the final interface changes. Human verification of the simulations, new layout, GitHub import, persistence and restart remains pending.
 
-## Security and assessment review
+## Reproduce on Ubuntu
 
-The implementation separates the pure analyzer, project adapters, HTTP validation and UI. The comparison evidence is reproducible without the network. Source text is never imported as executable code. Same-origin and loopback limits, schema validation, no-sniff, resource budgets and worker termination are defense layers for a local tool. The code uses a fixed GitHub API and archive origin and does not send credentials. No production security certification or full dependency audit has been completed.
+Use a clean checkout if preserving an existing node_modules directory matters. Ensure local MongoDB is accepting connections on port 27017. The browser suite starts its own server on port 3199. It uses installed Chrome on Linux when Playwright's Chromium is unavailable. Otherwise install Chromium using `npx playwright install chromium`.
 
-For the technical and problem-solving criteria, trace one finding through its baseline and candidate check. For maintainability, review the typed interfaces and tests alongside the plain JavaScript adapters. For AI use and independent understanding, use the dated Git history, AI notes and interview exercises. Functionality and repository quality still depend on the complete installation, persistent-mode checks, CI or independent reproduction and actual UI review. Avoid scoring these before the gates pass.
+```sh
+npm ci --no-audit --no-fund
+npm run verify:host
+```
+
+The command stops on first failure. Rerun individual scripts from package.json to isolate other checks. The MongoDB test creates only a unique local test database, checks project deduplication and indexes, creates a scenario, starts a fresh API process, verifies its history, compares the original snapshot, tests cross-snapshot rejection and drops that test database. The live import is anonymous. Inspect real captures under test-results and follow the [demo checklist](demo.md).
+
+## Release review
+
+- npm identified ESLint 9.39.5 as unsupported. The installed TypeScript ESLint plugin accepts 10. An isolated trial failed fetching a dependency, so the reproducible release retains the passing version. Review the [ESLint support table](https://eslint.org/version-support/) before upgrading in a connected checkout.
+- The review covered normal input validation, archive handling, resource bounds, server cleanup and error behavior. The lockfile is versioned. Dependencies, build output, environment overrides, browser profiles and screenshots stay out of Git. No independent security certification or complete dependency advisory audit is claimed.
+- Review the final diff and screenshot contents, run the host gates, and ensure no credential-bearing files or unrelated generated files are staged. Keep publication pending explicit approval.
+
+| Assessment criterion               | Concrete evidence                                                                | Remaining review                                         |
+| ---------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Technical implementation · 25%     | TypeScript virtual host, worker, Express, React Flow and official MongoDB driver | Live restart and GitHub evidence                         |
+| Maintainability · 20%              | Four workspace boundaries, schema contracts, lint, type check and formatting     | Upgrade lint tooling and expand JS adapter type coverage |
+| Problem solving · 15%              | Stable binding matching, reverse traversal and evidence of preserved names       | Unsupported syntax remains explicitly scoped             |
+| AI usage · 15%                     | Five activities and observed outcomes in ai-usage.md                             | Human validation of the final changes                    |
+| Functionality and testing · 10%    | Eight files and the end-to-end in-process scenario verifier                      | Real browser, loopback and database checks               |
+| Repository and documentation · 10% | Lockfile, focused local commits, setup and walkthrough                           | Review captures and authorize publication                |
+| Independent understanding · 5%     | Interview exercises and an inspectable checkout fixture                          | Explain the results from source personally               |

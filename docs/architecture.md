@@ -1,5 +1,9 @@
 # RIPPLE software change intelligence platform
 
+## Implementation note · December 2026
+
+This document preserves the original proposal. The implemented local version uses the Node test runner, a direct React Flow renderer with a deterministic column layout, synchronous snapshot publication and explicit temporary or MongoDB storage modes. The [implemented API](api.md) describes actual routes and limits. The [verification record](testing.md) supersedes prospective test and status statements below.
+
 ## Context and product requirements
 
 A developer changing a shared module needs to know who depends on it, which imports would stop resolving, and whether a smaller migration would preserve compatibility. A reviewer needs to reproduce that conclusion at a specific revision. An assessment evaluator should be able to verify the reasoning in a few minutes, without credentials, an AI service or a live GitHub request.

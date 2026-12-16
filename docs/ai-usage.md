@@ -1,23 +1,25 @@
 # CodeZero development record
 
-This log distinguishes automated checks from independent human verification. There are no claimed human test runs or fabricated screenshots.
+These five activities reflect actual requests, code changes and commands. Tests run by the assistant are separate from developer observations. Ripple itself uses deterministic analysis.
 
 ## 1. Architecture and scope
 
-The developer supplied the assessment and asked for evidence-based simulation. CodeZero proposed separating the importer graph, reverse traversal and compatibility checks in docs/architecture.md. The developer explicitly approved the TypeScript workspace, demo-first approach and immutable baseline. The central issue was that exposure alone cannot prove a missing binding. The accepted plan uses comparisons instead of an arbitrary risk score. The saved copy matched the original via cmp. Human architecture approval is recorded. Implementation review is pending.
+The developer asked how to simulate changes before editing a repository. CodeZero proposed separating module exposure from confirmed static incompatibilities. The developer approved the TypeScript workspace, immutable baseline, reverse BFS and demo-first design. The approved proposal is retained in architecture.md, with implementation differences in api.md. An arbitrary score would have obscured the evidence. The original plan copy was checked with cmp. Human architecture approval is recorded.
 
-## 2. Workspace recovery
+## 2. Dependency recovery and reproducibility
 
-The developer asked for bounded diagnostics and preservation of existing work. CodeZero checked git status, npm metadata, Node and Git versions. npm initially reported edgesOut and DNS failures. Cached TypeScript, Zod, React, Express and Vite enabled local development without a global upgrade. Node's test runner replaced the proposed Vitest dependency. A temporary Vite symlink exposed a development link protocol, so local copies replaced the temporary links. npm install --package-lock-only still failed on registry DNS. The package manifests are present. Clean installation and human reproduction are pending.
+The developer requested bounded recovery after npm reported edgesOut and DNS failures. Cached packages initially enabled the analyzer and SVG UI. The developer then ran npm install --no-audit --no-fund successfully, reporting 180 additions, five removals and 48 changes with an ESLint warning. CodeZero checked npm ls and found 44 lock entries without metadata after the temporary install. The assistant recovered exact matching version URLs and integrity values from npm's local hidden lock, then verified npm ci --offline --ignore-scripts in isolation and esbuild --version separately. A full lifecycle clean install is still pending. An attempted ESLint 10 upgrade stayed isolated because a dependency download failed.
 
-## 3. Analyzer and change comparison
+## 3. Analyzer and counterfactual reasoning
 
-CodeZero implemented packages/analyzer and packages/contracts from the requirement to preserve public names separately from local aliases. A cycle and a diamond exercise the shortest witness rule. Module deletion checks the declaration once to avoid also counting every missing name. Source overlays rebuild the graph using unchanged facts. The assistant chose an in-memory TypeScript compiler host to avoid loading repository configuration. npm test passed the analyzer and schema test files. npm run verify:demo confirmed the checkout deltas through Express. Independent review of the algorithm is pending.
+The prompt called for identical exposure and different compatibility outcomes. CodeZero implemented packages/analyzer and packages/contracts. Tests revealed a modeling risk when repeated requests are reordered. Binding identity now uses importer, specifier, public name and occurrence for that name. A scenario must positively verify a baseline binding before comparison may call it preserved. An unknown or removed request cannot earn that claim. npm test passed the corresponding regression cases. npm run verify:demo confirmed the 1 versus 0 comparison and unchanged snapshot. Independent simulation verification is pending.
 
-## 4. API and integration debugging
+## 4. Integration, ingestion and test design
 
-The request required persistent history and no execution of imported code. CodeZero added the MongoDB adapter, worker limits and GitHub validation. Loopback listen returned EPERM. The in-process Express test initially stalled because its synthetic incoming message was incomplete. Marking the request complete allowed the real middleware and workers to finish. npm test passed six files including request validation, cross-snapshot rejection and selected GitHub guards. The live listener test remains available. Docker access, driver installation and archive decoding were blocked, so persistent history and live ingestion are unverified. Human verification is pending.
+The developer required actual MERN persistence and public import without code execution. CodeZero built the worker, store interfaces and HTTP tests, added a real two-process persistence test and changed archive processing to stream through compressed and expanded limits. The synthetic HTTP request needed a completion marker to exercise Express correctly. Controlled GitHub responses now reach actual parsing and simulation. npm run test:archive and in-process tests passed. Live GitHub returned 502. The MongoDB driver and HTTP listener encountered EPERM. The offline store is explicitly temporary. Human persistence and live-import verification remain pending.
 
-## 5. Interface and release review
+## 5. Developer experience and release checks
 
-The developer prioritized immediate comparison. CodeZero implemented the two-column presentation, file search, impact paths and snapshot links in apps/web. It added an SVG fallback because React Flow was unavailable offline, and preserved the approved renderer for complete installs. npm run build and npm run typecheck passed using the cached toolchain. Headless Chrome failed during startup and Playwright was unavailable. The assistant made a source-level layout pass. No screenshot, browser acceptance or human UI approval is claimed. See testing.md for pending gates.
+The final demo verifier uses the actual React presets, Express responses and server-rendered markup assertions. This checks evidence text separately from the pending browser interaction tests.
+
+The developer independently launched npm run demo from an Ubuntu terminal, saw React render and observed four modules and four edges. Following installation, CodeZero removed the temporary graph fallback, moved the React Flow renderer into typed code and added an edge list, side-by-side editing, presets, comparison evidence and browser test screenshots. npm run check passed the React Flow production build, type checking, lint, formatting and eight test files. Chrome startup and local listening were blocked, so the assistant did not visually verify the final layout. The developer has not yet confirmed the final comparisons or new interface. See testing.md for the remaining checks.

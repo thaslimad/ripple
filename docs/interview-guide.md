@@ -18,7 +18,7 @@ On paper draw app → cart → pricing and app → receipt → pricing. Traverse
 
 **How do you avoid counting existing errors?** Match requests and compare valid, invalid and uncertain outcomes. Report valid-to-invalid as newly broken. An unmatched new invalid request is introduced. A request that disappears is retired. A repeated failure is pre-existing. Unknown provider coverage must stay visible. Deleting a module does not multiply one declaration into one failure per binding.
 
-**What does comparison measure?** Both scenario IDs are looked up under one snapshot. Compare sets of newly failing keys and show both coverage summaries. There is no weighting formula. Fewer failures with less coverage can be misleading.
+**What does comparison measure?** Both scenario IDs are looked up under one snapshot. Compare sets of newly failing keys and show both coverage summaries. Only a positive check in both the baseline and alternative can show that a binding was preserved. Removing the request or losing coverage cannot establish preservation. There is no weighting formula. Fewer failures with less coverage can be misleading.
 
 **Why use MongoDB?** The assessment requires it, and each scenario has a nested result shape. Module rows are indexed by snapshot and path. Project, snapshot and scenario IDs keep revisions separate. Publishing metadata last reduces exposure to partial writes. A crash can still leave orphan module rows. Snapshot deletion, retention and multi-user ownership are open design work.
 

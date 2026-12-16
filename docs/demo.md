@@ -1,11 +1,36 @@
-# One-minute walkthrough
+# Demonstrate Ripple in 90 seconds
 
-1. Build and start the server using the README. Open http://127.0.0.1:3000 and select **Run checkout demo**. Wait for both scenarios to finish.
-2. Compare **Rename only** with **Preserve alias**. Both reach cart.ts and receipt.js directly and app.tsx indirectly. Only the first loses the public calculateTotal binding.
-3. Open the finding and the source panel. The local name total is independent of the provider's public name. Expand dependency paths to see why app.tsx is counted once.
-4. Select pricing.ts, choose **Simulate**, then **Delete file** and **Run simulation**. Expect two failed requests. Reopen the saved rename using a column selector.
-5. Run **Remove export** with calculateTax. Check the receipt location. Refresh the browser and verify the selected scenarios. In persistent mode restart the API and check again.
+## Before the presentation
 
-For a recording, use a clean browser window at 1366 × 900 or larger. Show the original source, comparison and exact import line in one continuous take. Capture a second image of the deletion result. Avoid showing personal URLs, terminals with credentials or unrelated repositories. The browser test can capture test-results/checkout.png after it passes. No screenshot is included from the restricted session.
+Build the repository and run `npm run demo`. Open http://127.0.0.1:3000 in a clean browser window. Use the bundled example for a repeatable presentation. Use persistent mode separately to show MongoDB and GitHub.
 
-For an independent terminal check run npm run verify:demo after building. Inspect the four source files and compare the results against your own hand trace.
+| Time    | Action and narration                                                                                                                                                                                |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0–12 s  | “I want to rename a shared function. A dependency graph tells me who uses the module. I also need to know which import would actually break.” Click **Run checkout demo**.                          |
+| 12–27 s | “Ripple reads these four source files as text. Arrows go from importer to provider. Pricing has two direct consumers. The app reaches it through both, but counts once.” Open **Dependency paths**. |
+| 27–42 s | “The cart imports calculateTotal under a local alias. Renaming the provider to sumCart removes the requested public name.” Point to the file, line and column in A.                                 |
+| 42–58 s | “B keeps the public name with an explicit export alias. Exposure is unchanged. The previously valid binding still resolves.” Show the comparison summary and both counts.                           |
+| 58–73 s | “I can test my own proposal against the original.” Open **Simulate**, choose **Keep alias**, and show both source panes. Then choose **Delete file** and run it.                                    |
+| 73–83 s | “Deletion loses two module requests. A file can be indirectly exposed without having a broken import.” Reopen **Rename only** from scenario A.                                                      |
+| 83–90 s | “The original source never changed. This is static evidence about names and paths. Behavior still needs tests.”                                                                                     |
+
+## Genuine screenshots
+
+Run `npm run test:e2e` after building. It uses a private test port and writes PNGs to the ignored test-results directory. For manual capture use 1366 × 900, 100% browser zoom, a clean profile and full-page screenshots. Hide personal repositories and local configuration.
+
+1. **01-intro** — purpose, checkout button and two edit options.
+2. **02-comparison** — four real nodes, directional edges, A versus B and preserved name.
+3. **03-paths** — expanded path from app through cart to pricing.
+4. **04-editor** — original source next to the proposed alias.
+5. **05-mobile** — narrow workspace, legible controls and no page overflow.
+
+Review each real image before selecting any for publication. No generated substitute is included.
+
+## Independent verification
+
+- [ ] Read the four files and predict the two direct consumers and one indirect consumer.
+- [ ] Recreate both presets, inspect the cart evidence and verify one versus zero.
+- [ ] Delete pricing, remove calculateTax separately, then verify original source and saved history.
+- [ ] Restart the persistent server and reopen a scenario. Check its revision.
+- [ ] Import a small public repository and compare an actual source line to the pinned revision.
+- [ ] Explain one unknown check and one limitation without looking at notes.

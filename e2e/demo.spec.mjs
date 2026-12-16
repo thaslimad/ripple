@@ -5,9 +5,11 @@ test("checkout, edit, compare, inspect and reload", async ({ page }) => {
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
   });
-  page.on("requestfailed", (r) => errors.push(r.url()));
+  page.on("requestfailed", (r) =>
+    errors.push(`${r.method()} ${r.url()} · ${r.failure()?.errorText}`),
+  );
   page.on("response", (r) => {
-    if (r.status() >= 400) errors.push(r.url());
+    if (r.status() >= 400) errors.push(`HTTP ${r.status()} ${r.url()}`);
   });
   const button = (name) => page.getByRole("button", { name, exact: true });
   const shot = (name) =>
@@ -113,7 +115,10 @@ test("checkout, edit, compare, inspect and reload", async ({ page }) => {
   const link = new URL(page.url());
   link.searchParams.delete("a");
   await page.goto(link.href);
+  // Document load can precede React's project, snapshot and impact requests.
+  await expect(page.getByText("2 direct · 1 indirect")).toBeVisible();
   await page.reload();
+  await expect(page.getByText("2 direct · 1 indirect")).toBeVisible();
   await expect(page.getByLabel("Scenario B", { exact: true })).toHaveValue(
     link.searchParams.get("b"),
   );

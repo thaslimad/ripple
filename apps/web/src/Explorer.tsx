@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ReactFlow,
   Controls,
@@ -6,6 +6,7 @@ import {
   MarkerType,
   Position,
   type Node,
+  type ReactFlowInstance,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import type { Impact } from "@ripple/contracts";
@@ -16,12 +17,38 @@ type Props = {
   path: string;
   select: (path: string) => void;
   impact: Impact | undefined;
+  impactError: string;
+  retry: () => void;
   broken: string[];
 };
 
-function MapView({ snapshot, path, select, impact, broken }: Props) {
-  if (!impact)
-    return <div className="flow pending">Loading dependency paths…</div>;
+const fit = { padding: 0.16, maxZoom: 1.1 };
+
+function MapView({
+  snapshot,
+  path,
+  select,
+  impact,
+  broken,
+}: Props & { impact: Impact }) {
+  const container = useRef<HTMLDivElement>(null);
+  const [flow, setFlow] = useState<ReactFlowInstance>();
+  const [vertical, setVertical] = useState(false);
+  useEffect(() => {
+    if (!flow) return;
+    let frame = 0;
+    const observer = new ResizeObserver(([entry]) => {
+      if (!entry) return;
+      setVertical(entry.contentRect.width < 550);
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => void flow.fitView(fit));
+    });
+    observer.observe(container.current!);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [flow]);
   const graph = snapshot.analysis.graph;
   const visited = new Set([path, ...impact.map((i) => i.path)]);
   const providers = graph.edges
@@ -41,11 +68,14 @@ function MapView({ snapshot, path, select, impact, broken }: Props) {
   const nodes: Node[] = columns.flatMap(({ label, files }, col) =>
     files.map((id, row) => ({
       id,
-      position: { x: col * 250, y: (row - (files.length - 1) / 2) * 92 },
-      sourcePosition: Position.Right,
-      targetPosition: Position.Left,
+      position: vertical
+        ? { x: (row - (files.length - 1) / 2) * 188, y: col * 114 }
+        : { x: col * 250, y: (row - (files.length - 1) / 2) * 92 },
+      sourcePosition: vertical ? Position.Bottom : Position.Right,
+      targetPosition: vertical ? Position.Top : Position.Left,
       className: "module " + label + (broken.includes(id) ? " broken" : ""),
-      ariaLabel: label + " " + id,
+      ariaLabel:
+        label + " " + id + (broken.includes(id) ? " · Issue in A or B" : ""),
       data: {
         label: (
           <div title={id}>
@@ -70,9 +100,10 @@ function MapView({ snapshot, path, select, impact, broken }: Props) {
       markerEnd: { type: MarkerType.ArrowClosed, color: "#87afcc" },
     }));
   return (
-    <div className="flow">
-      <ReactFlow
-        key={path}
+    <div className="flow" ref={container}>
+      <ReactFlow<Node>
+        key={vertical ? "vertical" : "horizontal"}
+        onInit={setFlow}
         colorMode="dark"
         nodes={nodes}
         edges={edges}
@@ -81,7 +112,7 @@ function MapView({ snapshot, path, select, impact, broken }: Props) {
         edgesFocusable={false}
         deleteKeyCode={null}
         fitView
-        fitViewOptions={{ padding: 0.16, maxZoom: 1.1 }}
+        fitViewOptions={fit}
         minZoom={0.08}
         onNodeClick={(_, node) => select(node.id)}
       >
@@ -141,7 +172,9 @@ export function Explorer(props: Props) {
           <span className="sub">
             {impact && direct !== undefined
               ? direct + " direct · " + (impact.length - direct) + " indirect"
-              : "Calculating…"}
+              : props.impactError
+                ? "Impact unavailable"
+                : "Calculating…"}
           </span>
           <button aria-pressed={list} onClick={() => showList(!list)}>
             {list ? "Show graph" : "List edges"}
@@ -158,8 +191,17 @@ export function Explorer(props: Props) {
                 ))
               : "No resolved internal dependencies."}
           </div>
+        ) : impact ? (
+          <MapView {...props} impact={impact} key={path} />
+        ) : props.impactError ? (
+          <div className="flow pending" role="alert">
+            {props.impactError}
+            <button onClick={props.retry}>Retry impact analysis</button>
+          </div>
         ) : (
-          <MapView {...props} />
+          <div className="flow pending" role="status">
+            Loading dependency paths…
+          </div>
         )}
         <div className="legend">
           <span>Importer → provider</span>
@@ -169,7 +211,10 @@ export function Explorer(props: Props) {
           <span className="danger">Issue in A or B</span>
         </div>
         <details>
-          <summary>Dependency paths ({impact?.length ?? "…"})</summary>
+          <summary>
+            Dependency paths (
+            {impact?.length ?? (props.impactError ? "unavailable" : "…")})
+          </summary>
           {impact?.map((i) => (
             <p key={i.path}>
               <code>{chain(impact, i.path)}</code>

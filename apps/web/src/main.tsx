@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { Edit, Impact } from "@ripple/contracts";
 import {
@@ -20,6 +20,9 @@ function App() {
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [path, select] = useState("");
   const [impact, setImpact] = useState<Impact>();
+  const [impactError, setImpactError] = useState("");
+  const [attempt, retry] = useState(0);
+  const comparison = useRef<HTMLHeadingElement>(null);
   const [history, setHistory] = useState<Saved[]>([]);
   const [a, left] = useState<Scenario | null>(null),
     [b, right] = useState<Scenario | null>(null);
@@ -69,8 +72,11 @@ function App() {
       rows = await api<Saved[]>(list);
     } else {
       const saved = new URLSearchParams(location.search);
+      // A link with only one proposal intentionally leaves the other side empty.
+      const linked =
+        location.hash === "#" + id && (saved.has("a") || saved.has("b"));
       const recent = (side: string, index: number) =>
-        rows.find((r) => r.id === saved.get(side)) ?? rows[index];
+        linked ? rows.find((r) => r.id === saved.get(side)) : rows[index];
       const firstRow = recent("a", 0),
         secondRow = recent("b", 1);
       if (firstRow) one = await api<Scenario>(list + "/" + firstRow.id);
@@ -100,18 +106,19 @@ function App() {
   useEffect(() => {
     let ignore = false;
     setImpact(undefined);
+    setImpactError("");
     if (snapshot)
       api<Impact>(root + "/impact?path=" + encodeURIComponent(path))
         .then((data) => {
           if (!ignore) setImpact(data);
         })
         .catch((e) => {
-          if (!ignore) fail(e.message);
+          if (!ignore) setImpactError(e.message);
         });
     return () => {
       ignore = true;
     };
-  }, [path, snapshot, root]);
+  }, [path, snapshot, root, attempt]);
   useEffect(() => {
     let ignore = false;
     setDiff(undefined);
@@ -145,6 +152,10 @@ function App() {
     setHistory([row, ...history]);
     (side === "A" ? left : right)(row);
     edit(false);
+    requestAnimationFrame(() => {
+      comparison.current?.focus({ preventScroll: true });
+      comparison.current?.scrollIntoView({ block: "start" });
+    });
   }
   const choose = (selectRow: typeof left) => (id: string) =>
     void perform("Opening scenario…", async () =>
@@ -194,15 +205,10 @@ function App() {
           <section className="intro">
             <div>
               <span className="eyebrow">Software change intelligence</span>
-              <h1>
-                Understand the impact
-                <br />
-                before you deploy.
-              </h1>
+              <h1>Understand the impact before you deploy.</h1>
               <p>
-                Trace who depends on a file. Compare proposed edits and see
-                exactly which imports would break, before touching the original
-                source.
+                Trace which files depend on a module. Compare two edits and see
+                which imports lose a public export before you change any source.
               </p>
               <button
                 className="primary launch"
@@ -298,7 +304,11 @@ function App() {
                 {snapshot.analysis.graph.edges.length} edges ·{" "}
                 {snapshot.excluded.length} excluded
               </span>
-              <button className="primary" onClick={() => edit(!editing)}>
+              <button
+                className="primary"
+                aria-expanded={editing}
+                onClick={() => edit(!editing)}
+              >
                 {editing
                   ? "Close editor"
                   : "Simulate · " + path.split("/").pop()}
@@ -322,6 +332,8 @@ function App() {
               snapshot={snapshot}
               path={path}
               impact={impact}
+              impactError={impactError}
+              retry={() => retry((n) => n + 1)}
               select={(p) => {
                 if (path !== p) {
                   select(p);
@@ -331,7 +343,9 @@ function App() {
               broken={broken}
             />
             <div className="row compareHead">
-              <h2>Compare changes</h2>
+              <h2 ref={comparison} tabIndex={-1}>
+                Compare changes
+              </h2>
               <span className="sub">{history.length} saved · one baseline</span>
             </div>
             {diff && a && b && <Differences diff={diff} a={a} b={b} />}

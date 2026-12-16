@@ -82,6 +82,27 @@ test("checkout, edit, compare, inspect and reload", async ({ page }) => {
   ).toBeVisible();
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 820 });
+    await expect
+      .poll(() =>
+        page.locator(".flow").evaluate((flow) => {
+          const frame = flow.getBoundingClientRect();
+          const nodes = [...flow.querySelectorAll(".react-flow__node")];
+          return (
+            nodes.some((n) => n.classList.contains("Selected")) &&
+            nodes.every((n) => {
+              const box = n.getBoundingClientRect();
+              return (
+                box.width > 0 &&
+                box.left >= frame.left &&
+                box.right <= frame.right &&
+                box.top >= frame.top &&
+                box.bottom <= frame.bottom
+              );
+            })
+          );
+        }),
+      )
+      .toBe(true);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -89,5 +110,14 @@ test("checkout, edit, compare, inspect and reload", async ({ page }) => {
     ).toBe(true);
   }
   await shot("05-mobile");
+  const link = new URL(page.url());
+  link.searchParams.delete("a");
+  await page.goto(link.href);
+  await page.reload();
+  await expect(page.getByLabel("Scenario B", { exact: true })).toHaveValue(
+    link.searchParams.get("b"),
+  );
+  await expect(page.getByLabel("Scenario A", { exact: true })).toHaveValue("");
+  await expect(cards.first()).toContainText("Select a saved change");
   expect(errors).toEqual([]);
 });

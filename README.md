@@ -10,6 +10,14 @@ Ripple lets you try both edits against one immutable source snapshot. It traces 
 
 ![Checkout comparison with identical exposure and different import results](docs/screenshots/comparison.png)
 
+## Key Features
+
+- Run the bundled checkout demo offline or import a public GitHub repository at a specific commit resolved from its default branch.
+- Search JavaScript and TypeScript modules, inspect imports and exports, and trace shortest paths to direct and indirect dependents.
+- Simulate file deletion, export removal or source replacement without changing the original snapshot.
+- Compare two proposals side by side. Inspect source locations, newly broken imports, existing failures, preserved bindings and unknown checks.
+- Reopen saved snapshots and scenario history across server restarts in persistent mode.
+
 ## Quick start
 
 Use Node.js 22.13+ and npm 10+ from the repository root. The commands below use an Ubuntu shell. A first install needs access to npm or a populated cache.
@@ -75,6 +83,12 @@ The developer observed **two newly broken imports and two unknown checks** and r
 
 ![Removing arrayMoveImmutable in the public repository](docs/screenshots/github.png)
 
+## Technology Stack
+
+Ripple uses the **MERN** stack. **MongoDB** stores projects, snapshots and scenarios. **Express.js** serves the REST API on **Node.js**, which runs analysis in worker threads. **React.js** powers the explorer, editor and comparison views.
+
+TypeScript and npm workspaces connect the four packages. The TypeScript Compiler API parses source, Zod validates shared contracts, React Flow renders dependency graphs and Vite builds the frontend. The Node.js test runner and Playwright cover automated checks.
+
 ## How Ripple works
 
 ```mermaid
@@ -126,6 +140,14 @@ Static checks cover a [documented subset](docs/supported-syntax.md). Dynamic loa
 
 Useful next steps include broader re-export resolution with provenance, paginated history and clearer navigation for dense graphs. The [architecture proposal](docs/architecture.md) records original decisions. The [technical walkthrough](docs/technical-walkthrough.md) explains the shipped behavior and trade-offs.
 
-## Development evidence
+## AI Development Experience
 
-CodeZero assisted with the architecture, installation recovery, analyzer tests, integrations and UI refinement. [Five development activities](docs/ai-usage.md) separate assistant results from independent human verification. Dependency versions and licenses are in [third-party notices](THIRD_PARTY_NOTICES.md).
+The developer used **Code0 through the Frigga Cloud Labs VS Code extension** during development. Ripple's runtime analysis is deterministic.
+
+1. **Define the comparison.** Code0 proposed comparing a rename with and without an alias against one immutable snapshot. The developer approved the design and inspected the graph and comparison in Firefox. The demo shows how identical exposure can lead to different compatibility outcomes.
+2. **Restore reproducible installs.** Code0 diagnosed npm failures and recovered missing lockfile metadata. The developer ran a clean `npm ci` on Ubuntu and confirmed that the production build passed.
+3. **Check import compatibility.** Code0 implemented public-name matching and fixed directory resolution. The developer ran all 22 tests successfully, including the new regression, and verified the checkout demo. The rename broke one import and the alias preserved it.
+4. **Verify imports and persistence.** Code0 added bounded archive processing and MongoDB restart tests. The developer imported `array-move`, removed `arrayMoveImmutable` and observed two broken imports and two unknown checks. The saved history survived a restart.
+5. **Refine the comparison workflow.** Code0 improved graph resizing and fixed a Playwright reload race by waiting for visible impact results. The developer confirmed three consecutive browser passes, a successful `npm run verify:host` and all five screenshots.
+
+See the [detailed AI usage record](docs/ai-usage.md) for decisions, corrections and independent verification. Dependency versions and licenses are in [third-party notices](THIRD_PARTY_NOTICES.md).

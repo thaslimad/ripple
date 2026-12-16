@@ -1,29 +1,93 @@
-import { test, expect } from '@playwright/test';
-test('checkout, edit, compare, inspect and reload', async ({ page }) => {
-    const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
-    page.on('console', m => { if (m.type() === 'error')
-        errors.push(m.text()); });
-    page.on('requestfailed', r => errors.push(r.url()));
-    page.on('response', r => { if (r.status() >= 400)
-        errors.push(r.url()); });
-    await page.goto('http://127.0.0.1:3000');
-    await page.getByRole('button', { name: 'Run checkout demo' }).click();
-    const cards = page.locator('.card');
-    await expect(cards.first().locator('strong')).toHaveText('1', { timeout: 30000 });
-    await expect(cards.last().locator('strong')).toHaveText('0');
-    await expect(cards.first()).toContainText('src/cart.ts');
-    await page.getByText('Dependency paths (3)').click();
-    await expect(page.getByText('src/app.tsx → src/cart.ts → src/pricing.ts', { exact: true }).first()).toBeVisible();
-    await page.getByRole('button', { name: 'Simulate · pricing.ts' }).click();
-    await page.getByLabel('Change type').selectOption('deleteFile');
-    await page.getByRole('button', { name: 'Run simulation' }).click();
-    await expect(cards.first().locator('strong')).toHaveText('2');
-    await page.reload();
-    await expect(cards.first().locator('strong')).toHaveText('2');
-    await page.getByRole('searchbox').fill('receipt');
-    await page.getByRole('button', { name: 'src/receipt.js', exact: true }).click();
-    await expect(page.getByText('Source and contracts · src/receipt.js')).toBeVisible();
-    await page.screenshot({ path: 'test-results/checkout.png', fullPage: true });
-    expect(errors).toEqual([]);
+import { test, expect } from "@playwright/test";
+test("checkout, edit, compare, inspect and reload", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  page.on("requestfailed", (r) => errors.push(r.url()));
+  page.on("response", (r) => {
+    if (r.status() >= 400) errors.push(r.url());
+  });
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const shot = (name) =>
+    page.screenshot({ path: "test-results/" + name + ".png", fullPage: true });
+  await page.goto("/");
+  await expect(button("Run checkout demo")).toBeEnabled();
+  await shot("01-intro");
+  await button("Run checkout demo").click();
+  const cards = page.locator(".card");
+  const counts = async (a, b) => {
+    await expect(cards.first().locator("strong")).toHaveText(String(a));
+    await expect(cards.last().locator("strong")).toHaveText(String(b));
+  };
+  await counts(1, 0);
+  await expect(cards.first()).toContainText("src/cart.ts");
+  await expect(page.getByLabel("Comparison summary")).toContainText(
+    "B preserves 1 binding",
+  );
+  await expect(page.locator(".react-flow__node")).toHaveCount(4);
+  await expect(page.locator(".react-flow__edge")).toHaveCount(4);
+  await expect(page.getByText("2 direct · 1 indirect")).toBeVisible();
+  await shot("02-comparison");
+  await page.getByText("Dependency paths (3)").click();
+  await expect(
+    page
+      .getByText("src/app.tsx → src/cart.ts → src/pricing.ts", { exact: true })
+      .first(),
+  ).toBeVisible();
+  await shot("03-paths");
+  await button("List edges").click();
+  await expect(page.locator(".edgeList > div")).toHaveCount(4);
+  await button("Show graph").click();
+  const original = async () =>
+    page.getByLabel("Original · read only").inputValue();
+  await button("Simulate · pricing.ts").click();
+  const before = await original();
+  await button("Keep alias").click();
+  await expect(page.getByLabel("Proposed source")).toHaveValue(
+    /sumCart as calculateTotal/,
+  );
+  await shot("04-editor");
+  await button("Run simulation").click();
+  await expect(button("Simulate · pricing.ts")).toBeEnabled();
+  await counts(1, 0);
+  await button("Simulate · pricing.ts").click();
+  await button("Breaking rename").click();
+  await button("Run simulation").click();
+  await expect(button("Simulate · pricing.ts")).toBeEnabled();
+  await counts(1, 0);
+  const rename = await page
+    .getByLabel("Scenario A", { exact: true })
+    .inputValue();
+  await button("Simulate · pricing.ts").click();
+  expect(await original()).toBe(before);
+  await page.getByLabel("Change type").selectOption("removeExport");
+  await page.getByLabel("Export", { exact: true }).selectOption("calculateTax");
+  await button("Run simulation").click();
+  await expect(cards.first()).toContainText("src/receipt.js");
+  await button("Simulate · pricing.ts").click();
+  await page.getByLabel("Change type").selectOption("deleteFile");
+  await button("Run simulation").click();
+  await counts(2, 0);
+  await expect(page.locator(".delta")).toContainText("2 only in A");
+  await page.reload();
+  await counts(2, 0);
+  await page.getByLabel("Scenario A", { exact: true }).selectOption(rename);
+  await counts(1, 0);
+  await page.getByRole("searchbox").fill("receipt");
+  await button("src/receipt.js").click();
+  await expect(
+    page.getByText("Source and contracts · src/receipt.js"),
+  ).toBeVisible();
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 820 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+  }
+  await shot("05-mobile");
+  expect(errors).toEqual([]);
 });

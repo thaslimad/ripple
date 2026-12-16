@@ -73,7 +73,7 @@ In persistent mode paste `https://github.com/sindresorhus/array-move` into **Pub
 
 The developer observed **two newly broken imports and two unknown checks** and recovered the saved scenario after restarting. This observation applies to the revision tested. New imports pin the current default branch commit, so future results can differ. The live smoke test uses the first supported export in `index.js`.
 
-<!-- github-screenshot -->
+![Removing arrayMoveImmutable in the public repository](docs/screenshots/github.png)
 
 ## How Ripple works
 
@@ -114,7 +114,7 @@ npm run verify:demo
 npm run test:archive
 ```
 
-The release rerun passed the production build, type check, ESLint, Prettier, **22 tests across eight files**, checkout verification and archive checks. The developer previously passed a clean install, 21 tests, HTTP, Playwright, MongoDB restart and live GitHub checks on Ubuntu and inspected the app in Firefox. The screenshots above come from that earlier browser run. The release adds a directory resolution regression and browser assertions. See [test evidence and remaining checks](docs/testing.md) for the exact boundary.
+The developer ran `npm run verify:host` successfully on Ubuntu. **All 22 automated tests passed with zero failures and zero skips.** The production build, TypeScript, ESLint, Prettier, checkout demo, archive safety checks, HTTP integration, MongoDB restart and live GitHub import all passed. The Playwright workflow passed three consecutive runs after the reload fix. `npm run screenshots` produced all five images in this README, including the live `array-move` example. See the [verification record](docs/testing.md).
 
 For a full host run, start local MongoDB, allow public GitHub access and leave port 3199 free. Install Chromium with `npx playwright install chromium` if neither the Playwright browser nor system Chrome is available. Run `npm run verify:host`. See the [capture instructions](docs/demo.md) to refresh the real Playwright images.
 

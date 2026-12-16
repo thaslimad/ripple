@@ -24,7 +24,7 @@ These entries separate assistant work from developer-reported checks. The analyz
 
 **Assistance and decision.** CodeZero implemented [the analyzer](../packages/analyzer/src) and [contracts](../packages/contracts/src). Matching uses importer, specifier, public name and occurrence for that name. The comparison requires a positive check on the preserving side. During release review an explicit directory request with a sibling file failed the new regression. Restricting directory candidates to index files fixed the case. The analyzer version changed to keep old baselines separate.
 
-**Outcome and verification.** The targeted parser suite went from three passes and one failure to four passes. `npm run verify:demo` confirmed one broken import for rename, zero for the alias and two for deletion. The developer independently exercised the checkout editor and comparison in Firefox. The latest directory fix has automated evidence only.
+**Outcome and verification.** CodeZero saw the targeted parser suite go from three passes and one failure to four passes. `npm run verify:demo` confirmed one broken import for rename, zero for the alias and two for deletion. The developer exercised checkout in Firefox and confirmed that the final Ubuntu run passed all 22 automated tests, including the directory regression, with no failures or skips.
 
 ## 4. Exercise ingestion and persistence
 
@@ -32,7 +32,7 @@ These entries separate assistant work from developer-reported checks. The analyz
 
 **Assistance and decision.** CodeZero added bounded archive streaming, isolated analysis workers, snapshot-scoped MongoDB queries and a two-process integration test. Setting the synthetic request's completion flag allowed the in-process Express tests to exercise real JSON handling. The release change checks output size inside the worker before it is transferred.
 
-**Outcome and verification.** CodeZero passed controlled imports and `npm run test:archive`. The restricted session reported EPERM on loopback and 502 on the live import. The developer reported passing host HTTP, archive, MongoDB restart and live GitHub tests. They manually removed `arrayMoveImmutable` in `sindresorhus/array-move`, observed two newly broken imports and two unknown checks, then confirmed the imported project and history survived restart.
+**Outcome and verification.** CodeZero passed controlled imports and `npm run test:archive`. Its restricted session encountered EPERM on loopback and 502 on live import. On Ubuntu, the developer confirmed that archive, HTTP and live GitHub checks passed. The MongoDB test verified persistence across processes, indexes, immutable source and snapshot isolation. The developer removed `arrayMoveImmutable` in `sindresorhus/array-move`, observed two newly broken imports and two unknown checks, then confirmed the imported project and saved history survived restart.
 
 ## 5. Make the comparison easy to inspect
 
@@ -40,4 +40,6 @@ These entries separate assistant work from developer-reported checks. The analyz
 
 **Assistance and decision.** CodeZero replaced an interim renderer with typed React Flow, added an edge list, source panes, presets and evidence cards, and created Playwright coverage. Release edits refit the graph on resize, distinguish affected nodes, add retry for failed impact requests and preserve a deliberately empty comparison column after reload.
 
-**Outcome and verification.** The developer launched `npm run demo`, saw four modules and four edges, passed the earlier 21-test suite and Playwright, and inspected the UI in Firefox. CodeZero reviewed those captures and copied four unmodified desktop PNGs. The updated automated Node run passed 22 cases. This session could not start Chrome or the test listener. The final UI, new browser assertions and live capture command await host verification. See [the test record](testing.md).
+**Regression and correction.** The developer reproduced a Playwright failure on `/api/v1/projects`. CodeZero traced a race between opening the one-column link and immediately reloading while React could still be fetching projects. The original log contained only the URL. CodeZero made the test wait for visible impact results before and after reload and added network failure reasons and HTTP statuses. Every error still fails the test.
+
+**Outcome and verification.** CodeZero passed the build, checks and demo verifier. Loopback restrictions prevented a browser run in that session. The developer verified the fix with three consecutive Playwright passes, then confirmed the complete `npm run verify:host` run passed on Ubuntu. Their `npm run screenshots` run produced all five [README images](../README.md), including the live GitHub analysis. See [the test record](testing.md).

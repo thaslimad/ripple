@@ -40,7 +40,7 @@ export async function demo(): Promise<Input> {
   };
 }
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
-export const version = "esm-2";
+export const version = "esm-3";
 let active = 0;
 async function compute<T>(workerData: object) {
   if (active >= 2) throw new Problem(429, "Analysis busy. Retry shortly.");
@@ -69,11 +69,11 @@ async function compute<T>(workerData: object) {
         worker.once("error", () =>
           reject(new Problem(422, "Analysis exceeded available resources.")),
         );
-        worker.once("message", ({ error, output }) => {
+        worker.once("message", ({ error, output, tooLarge }) => {
           clearTimeout(timer);
-          if (error) return reject(new Problem(422, error));
-          if (Buffer.byteLength(JSON.stringify(output)) > 10 * 1024 * 1024)
+          if (tooLarge)
             return reject(new Problem(413, "Analysis result exceeds 10 MiB."));
+          if (error) return reject(new Problem(422, error));
           resolve(output);
         });
       });

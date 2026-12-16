@@ -5,7 +5,10 @@ try {
   const output = data.edit
     ? simulate(data.analysis, data.edit, data.excluded)
     : analyze(data.files, data.excluded);
-  parentPort!.postMessage({ output });
+  // Reject oversized results before cloning them into the HTTP process.
+  if (Buffer.byteLength(JSON.stringify(output)) > 10 * 1024 * 1024)
+    parentPort!.postMessage({ tooLarge: true });
+  else parentPort!.postMessage({ output });
 } catch (e) {
   parentPort!.postMessage({
     error:

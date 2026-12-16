@@ -19,22 +19,25 @@ export function resolve(
     } else parts.push(part);
   }
   const base = parts.join("/");
-  if (excluded.has(base)) return { state: "unsupported" };
-  if (files.has(base)) return { state: "resolved", target: base };
-  if (
-    /\.jsx?$/.test(base) &&
-    [base.replace(/\.jsx?$/, ".ts"), base.replace(/\.jsx?$/, ".tsx")].some(
-      (p) => files.has(p) || excluded.has(p),
+  const directory = /(?:^|\/)\.{0,2}$/.test(specifier);
+  if (!directory) {
+    if (excluded.has(base)) return { state: "unsupported" };
+    if (files.has(base)) return { state: "resolved", target: base };
+    if (
+      /\.jsx?$/.test(base) &&
+      [base.replace(/\.jsx?$/, ".ts"), base.replace(/\.jsx?$/, ".tsx")].some(
+        (p) => files.has(p) || excluded.has(p),
+      )
     )
-  )
-    return { state: "unsupported" };
-  if (/\.[jt]sx?$/.test(base)) return { state: "missing" };
-  if (/\.[^/]+$/.test(base)) return { state: "unsupported" };
+      return { state: "unsupported" };
+    if (/\.[jt]sx?$/.test(base)) return { state: "missing" };
+    if (/\.[^/]+$/.test(base)) return { state: "unsupported" };
+  }
   const index = base ? base + "/index" : "index";
-  const options = ["js", "jsx", "ts", "tsx"].flatMap((ext) => [
-    base + "." + ext,
-    index + "." + ext,
-  ]);
+  const stems = directory ? [index] : [base, index];
+  const options = stems.flatMap((stem) =>
+    ["js", "jsx", "ts", "tsx"].map((ext) => stem + "." + ext),
+  );
   if (options.some((p) => excluded.has(p))) return { state: "unsupported" };
   const found = options.filter((p) => files.has(p));
   if (found.length === 1) return { state: "resolved", target: found[0]! };

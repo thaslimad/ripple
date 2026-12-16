@@ -29,6 +29,16 @@ it("marks invalid and incomplete modules", () => {
     assert.ok(!m.complete);
   }
 });
+it("only checks index files for explicit directory requests", () => {
+  const files = new Set(["lib.ts", "lib/index.js", "tool.js", "index.ts"]);
+  const lookup = (s: string) => resolve("lib/x.ts", s, files);
+  assert.equal(lookup(".").target, "lib/index.js");
+  assert.equal(lookup("../lib/").target, "lib/index.js");
+  assert.equal(lookup("..").target, "index.ts");
+  assert.equal(lookup("../tool/").state, "missing");
+  assert.equal(lookup("../tool.js/").state, "missing");
+  assert.equal(lookup("../lib").state, "ambiguous");
+});
 it("resolves unique internal paths and declines guesses", () => {
   const files = new Set([
     "a.js",
